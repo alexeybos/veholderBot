@@ -3,6 +3,7 @@ package org.skillsmart.veholder_tg_bot.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.HttpStatus;
+import org.skillsmart.veholder_tg_bot.repository.TelegramUserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,7 @@ public class LoginService {
     @Autowired
     private HttpClientService httpService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
 
     private String userName;
     private String password;

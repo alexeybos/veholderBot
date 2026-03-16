@@ -1,26 +1,38 @@
 package org.skillsmart.veholder_tg_bot;
 
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.skillsmart.veholder_tg_bot.config.BotConfig;
 import org.skillsmart.veholder_tg_bot.service.LoginService;
 import org.skillsmart.veholder_tg_bot.service.MileageService;
+import org.skillsmart.veholder_tg_bot.service.TelegramService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
+import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 
+import javax.net.ssl.*;
 import java.io.IOException;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Component
+@Slf4j
 public class VeholderBot extends TelegramLongPollingBot {
 
     @Autowired
     private LoginService loginService;
+    @Lazy
+    @Autowired
+    private TelegramService telegramService;
     @Autowired
     private MileageService mileageService;
 
@@ -57,6 +69,9 @@ public class VeholderBot extends TelegramLongPollingBot {
                 String loginResult;
                 try {
                     loginResult = loginService.login(argsForLogin.getFirst(), argsForLogin.getLast());
+                    if (loginResult == "Авторизация успешна") {
+                        telegramService.registerUser(chatId, argsForLogin.getFirst());
+                    }
                 } catch (IOException | InterruptedException e) {
                     loginResult = e.getMessage();
                 }
@@ -80,6 +95,9 @@ public class VeholderBot extends TelegramLongPollingBot {
                 } else if (message.equals("/current")) {
                     String loggedUser = loginService.getLoggedUser();
                     sendMessage(chatId, loggedUser == null ? "В систему пока никто не вошел." : "В системе работает менеджер " + loggedUser );
+                } else if (message.equals("/logout")) {
+                    telegramService.deactivateUser(chatId);
+                    sendMessage(chatId, "Вы вышли из системы");
                 } else {
                     sendMessage(chatId, "Неизвестная команда. Чтобы залогиниться, отправьте /login");
                 }
@@ -186,4 +204,6 @@ public class VeholderBot extends TelegramLongPollingBot {
         String loggedUser = loginService.getLoggedUser();
         return loggedUser != null;
     }
+
+
 }
